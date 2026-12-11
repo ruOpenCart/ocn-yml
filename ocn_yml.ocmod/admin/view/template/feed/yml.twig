@@ -1,0 +1,194 @@
+{{ header }}{{ column_left }}
+<div id="content">
+  <div class="page-header">
+    <div class="container-fluid">
+      <div class="float-end">
+        <button type="submit" form="form-feed" data-bs-toggle="tooltip" title="{{ button_save }}" class="btn btn-primary"><i class="fa-solid fa-save"></i></button>
+        <a href="{{ back }}" data-bs-toggle="tooltip" title="{{ button_back }}" class="btn btn-light"><i class="fa-solid fa-reply"></i></a></div>
+      <h1>{{ heading_title }}</h1>
+      <ol class="breadcrumb">
+        {% for breadcrumb in breadcrumbs %}
+          <li class="breadcrumb-item"><a href="{{ breadcrumb.href }}">{{ breadcrumb.text }}</a></li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
+  <div class="container-fluid">
+    <div class="card">
+      <div class="card-header"><i class="fa-solid fa-pencil"></i> {{ text_edit }}</div>
+      <div class="card-body">
+        {% if stores|length > 1 %}
+          <div class="row mb-3">
+            <label for="input-store" class="col-sm-2 col-form-label">{{ entry_store }}</label>
+            <div class="col-sm-10">
+              <select id="input-store" class="form-select" onchange="location = this.value;">
+                {% for store in stores %}
+                  <option value="{{ store.href }}"{% if store.store_id == store_id %} selected{% endif %}>{{ store.name }}</option>
+                {% endfor %}
+              </select>
+              {% if not own %}
+                <div class="form-text">{{ help_store_inherit }}</div>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+        <div class="row mb-3">
+          <div class="col-sm-2 col-form-label">{{ entry_url }}</div>
+          <div class="col-sm-10">
+            {% if feed_seo_url %}
+              <div class="input-group mb-1">
+                <input type="text" value="{{ feed_seo_url }}" class="form-control" readonly/>
+                <a href="{{ feed_seo_url }}" target="_blank" class="btn btn-light"><i class="fa-solid fa-up-right-from-square"></i></a>
+              </div>
+            {% endif %}
+            <div class="input-group">
+              <input type="text" value="{{ feed_url }}" class="form-control" readonly/>
+              <a href="{{ feed_url }}" target="_blank" class="btn btn-light"><i class="fa-solid fa-up-right-from-square"></i></a>
+              <button type="button" id="button-refresh" class="btn btn-outline-primary"><i class="fa-solid fa-rotate"></i> {{ button_refresh }}</button>
+            </div>
+            <div class="form-text">{{ help_url }}</div>
+          </div>
+        </div>
+        <form id="form-feed" action="{{ save }}" method="post" data-oc-toggle="ajax">
+          <div class="row mb-3">
+            <label for="input-status" class="col-sm-2 col-form-label">{{ entry_status }}</label>
+            <div class="col-sm-10">
+              <div class="form-check form-switch form-switch-lg">
+                <input type="hidden" name="feed_yml_status" value="0"/>
+                <input type="checkbox" name="feed_yml_status" value="1" id="input-status" class="form-check-input"{% if feed_yml_status %} checked{% endif %}/>
+              </div>
+            </div>
+          </div>
+          <fieldset>
+            <legend>{{ text_shop }}</legend>
+            <div class="row mb-3">
+              <label for="input-name" class="col-sm-2 col-form-label">{{ entry_name }}</label>
+              <div class="col-sm-10">
+                <input type="text" name="feed_yml_name" value="{{ feed_yml_name }}" placeholder="{{ config_name }}" id="input-name" class="form-control"/>
+                <div class="form-text">{{ help_name }}</div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-company" class="col-sm-2 col-form-label">{{ entry_company }}</label>
+              <div class="col-sm-10">
+                <input type="text" name="feed_yml_company" value="{{ feed_yml_company }}" id="input-company" class="form-control"/>
+                <div class="form-text">{{ help_company }}</div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-currency" class="col-sm-2 col-form-label">{{ entry_currency }}</label>
+              <div class="col-sm-10">
+                <select name="feed_yml_currency" id="input-currency" class="form-select">
+                  <option value="">{{ text_store_currency }}</option>
+                  {% for currency in currencies %}
+                    <option value="{{ currency.code }}"{% if currency.code == feed_yml_currency %} selected{% endif %}>{{ currency.title }} ({{ currency.code }})</option>
+                  {% endfor %}
+                </select>
+                <div class="form-text">{{ help_currency }}</div>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{{ text_offers }}</legend>
+            <div class="row mb-3">
+              <div class="col-sm-2 col-form-label">{{ entry_categories }}</div>
+              <div class="col-sm-10">
+                <div class="form-control p-0" style="height: 220px; overflow: auto;">
+                  <table class="table table-sm table-hover mb-0">
+                    <tbody>
+                      {% for category in categories %}
+                        <tr>
+                          <td>
+                            <div class="form-check mb-0">
+                              <input type="checkbox" name="feed_yml_categories[]" value="{{ category.category_id }}" id="input-category-{{ category.category_id }}" class="form-check-input"{% if category.category_id in feed_yml_categories %} checked{% endif %}/>
+                              <label for="input-category-{{ category.category_id }}" class="form-check-label">{{ category.name }}</label>
+                            </div>
+                          </td>
+                        </tr>
+                      {% endfor %}
+                    </tbody>
+                  </table>
+                </div>
+                <div class="form-text">{{ help_categories }}</div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-stock" class="col-sm-2 col-form-label">{{ entry_stock }}</label>
+              <div class="col-sm-10">
+                <select name="feed_yml_stock" id="input-stock" class="form-select">
+                  <option value="all"{% if feed_yml_stock == 'all' %} selected{% endif %}>{{ text_stock_all }}</option>
+                  <option value="available"{% if feed_yml_stock == 'available' %} selected{% endif %}>{{ text_stock_available }}</option>
+                </select>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-description" class="col-sm-2 col-form-label">{{ entry_description }}</label>
+              <div class="col-sm-10">
+                <div class="form-check form-switch form-switch-lg">
+                  <input type="hidden" name="feed_yml_description" value="0"/>
+                  <input type="checkbox" name="feed_yml_description" value="1" id="input-description" class="form-check-input"{% if feed_yml_description %} checked{% endif %}/>
+                </div>
+                <div class="form-text">{{ help_description }}</div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-params" class="col-sm-2 col-form-label">{{ entry_params }}</label>
+              <div class="col-sm-10">
+                <div class="form-check form-switch form-switch-lg">
+                  <input type="hidden" name="feed_yml_params" value="0"/>
+                  <input type="checkbox" name="feed_yml_params" value="1" id="input-params" class="form-check-input"{% if feed_yml_params %} checked{% endif %}/>
+                </div>
+                <div class="form-text">{{ help_params }}</div>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="input-utm" class="col-sm-2 col-form-label">{{ entry_utm }}</label>
+              <div class="col-sm-10">
+                <input type="text" name="feed_yml_utm" value="{{ feed_yml_utm }}" placeholder="utm_source=market&amp;utm_medium=cpc" id="input-utm" class="form-control"/>
+                <div id="error-utm" class="invalid-feedback"></div>
+                <div class="form-text">{{ help_utm }}</div>
+              </div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>{{ text_cache }}</legend>
+            <div class="row mb-3">
+              <label for="input-cache" class="col-sm-2 col-form-label">{{ entry_cache }}</label>
+              <div class="col-sm-10">
+                <div class="input-group" style="max-width: 14rem;">
+                  <input type="text" name="feed_yml_cache" value="{{ feed_yml_cache }}" id="input-cache" class="form-control"/>
+                  <span class="input-group-text">{{ text_minutes }}</span>
+                </div>
+                <div id="error-cache" class="invalid-feedback"></div>
+                <div class="form-text">{{ help_cache }}</div>
+              </div>
+            </div>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="text/javascript"><!--
+$('#button-refresh').on('click', function() {
+    var button = this;
+
+    $.ajax({
+        url: $('<textarea/>').html('{{ refresh }}').text(),
+        dataType: 'json',
+        beforeSend: function() {
+            $(button).button('loading');
+        },
+        complete: function() {
+            $(button).button('reset');
+        },
+        success: function(json) {
+            $('#alert').prepend('<div class="alert alert-' + (json['error'] ? 'danger' : 'success') + ' alert-dismissible"><i class="fa-solid fa-circle-' + (json['error'] ? 'exclamation' : 'check') + '"></i> ' + (json['error'] || json['success']) + ' <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>');
+        },
+        error: function(xhr, ajaxOptions, thrownError) {
+            console.log(thrownError + "\r\n" + xhr.statusText + "\r\n" + xhr.responseText);
+        }
+    });
+});
+//--></script>
+{{ footer }}
