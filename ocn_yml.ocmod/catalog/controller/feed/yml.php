@@ -91,9 +91,28 @@ class Yml extends \Opencart\System\Engine\Controller {
 			}
 		}
 
-		$this->response->addHeader('Content-Type: application/xml; charset=utf-8');
-		$this->response->addHeader('Last-Modified: ' . gmdate('D, d M Y H:i:s', (int)filemtime($file)) . ' GMT');
-		$this->response->setOutput((string)file_get_contents($file));
+		clearstatcache(true, $file);
+
+		$modified = (int)filemtime($file);
+
+		// The file goes out as it is read, not through the response: a feed of a large catalog
+		// takes tens of megabytes.
+		header('Content-Type: application/xml; charset=utf-8');
+		header('Last-Modified: ' . gmdate('D, d M Y H:i:s', $modified) . ' GMT');
+
+		$since = strtotime((string)($this->request->server['HTTP_IF_MODIFIED_SINCE'] ?? ''));
+
+		if ($since && $since >= $modified) {
+			http_response_code(304);
+
+			return;
+		}
+
+		header('Content-Length: ' . filesize($file));
+
+		if (($this->request->server['REQUEST_METHOD'] ?? 'GET') != 'HEAD') {
+			readfile($file);
+		}
 	}
 
 	/**
@@ -118,7 +137,8 @@ class Yml extends \Opencart\System\Engine\Controller {
 		$xml->startDocument('1.0', 'UTF-8');
 
 		$xml->startElement('yml_catalog');
-		$xml->writeAttribute('date', date('Y-m-d H:i'));
+		// RFC 3339 with the time zone, as Market asks.
+		$xml->writeAttribute('date', date('Y-m-d\TH:iP'));
 
 		$xml->startElement('shop');
 		$xml->writeElement('name', $this->getText((string)$this->config->get('feed_yml_name') ?: (string)$this->config->get('config_name')));
@@ -189,6 +209,7 @@ class Yml extends \Opencart\System\Engine\Controller {
 
 			$product_categories = $model->getProductCategories($product_ids, $offer_categories);
 			$images = $model->getImages($product_ids);
+			$codes = $model->getCodes($product_ids);
 			$attributes = $this->config->get('feed_yml_params') ? $model->getAttributes($product_ids) : [];
 
 			foreach ($products as $product) {
@@ -197,6 +218,7 @@ class Yml extends \Opencart\System\Engine\Controller {
 				$this->writeOffer($xml, $product, [
 					'category_id' => $product_categories[$product_id] ?? 0,
 					'images'      => $images[$product_id] ?? [],
+					'codes'       => $codes[$product_id] ?? [],
 					'attributes'  => $attributes[$product_id] ?? [],
 					'currency'    => $currency,
 					'utm'         => $utm,
@@ -221,7 +243,7 @@ class Yml extends \Opencart\System\Engine\Controller {
 	 *
 	 * @param \XMLWriter           $xml
 	 * @param array<string, mixed> $product
-	 * @param array<string, mixed> $extra category_id, images, attributes, currency, utm, kg, cm
+	 * @param array<string, mixed> $extra category_id, images, codes, attributes, currency, utm, kg, cm
 	 *
 	 * @return void
 	 */
@@ -276,8 +298,11 @@ class Yml extends \Opencart\System\Engine\Controller {
 			$xml->writeElement('vendor', $this->getText((string)$product['manufacturer']));
 		}
 
-		if (trim((string)$product['model']) !== '') {
-			$xml->writeElement('vendorCode', $this->getText((string)$product['model']));
+		// Part number of the manufacturer, else the model.
+		$vendor_code = $this->getText((string)($extra['codes']['MPN'][0] ?? '')) ?: $this->getText((string)$product['model']);
+
+		if ($vendor_code !== '') {
+			$xml->writeElement('vendorCode', $vendor_code);
 		}
 
 		if ($this->config->get('feed_yml_description')) {
@@ -304,12 +329,21 @@ class Yml extends \Opencart\System\Engine\Controller {
 			$xml->writeElement('dimensions', implode('/', array_map(fn(float $value): string => $this->getNumber($this->length->convert($value, (int)$product['length_class_id'], $extra['cm']), 3), $dimensions)));
 		}
 
-		foreach (['ean', 'upc', 'jan'] as $key) {
-			$code = trim((string)$product[$key]);
+		// Barcodes: EAN-13, EAN-8, UPC-A, UPC-E, JAN; ISBN-13 is an EAN-13 too.
+		$barcodes = [];
 
-			if (preg_match('/^\d{8,14}$/', $code)) {
-				$xml->writeElement('barcode', $code);
+		foreach (['EAN', 'UPC', 'JAN', 'ISBN'] as $key) {
+			foreach ($extra['codes'][$key] ?? [] as $code) {
+				$code = str_replace([' ', '-'], '', $code);
+
+				if (preg_match('/^(\d{8}|\d{12,13})$/', $code)) {
+					$barcodes[$code] = true;
+				}
 			}
+		}
+
+		foreach (array_keys($barcodes) as $code) {
+			$xml->writeElement('barcode', (string)$code);
 		}
 
 		$xml->writeElement('count', (string)max(0, (int)$product['quantity']));
@@ -350,8 +384,12 @@ class Yml extends \Opencart\System\Engine\Controller {
 	private function getCurrency(): string {
 		$currency = (string)$this->config->get('feed_yml_currency');
 
-		if ($currency !== '' && $this->currency->has($currency)) {
-			return $currency;
+		if ($currency !== '') {
+			$this->load->model('localisation/currency');
+
+			if ($this->model_localisation_currency->getCurrencyByCode($currency)) {
+				return $currency;
+			}
 		}
 
 		return (string)$this->config->get('config_currency');

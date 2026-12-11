@@ -77,7 +77,7 @@ class Yml extends \Opencart\System\Engine\Model {
 		$discount = "(SELECT (CASE WHEN `pd2`.`type` = 'P' THEN (`p`.`price` - (`p`.`price` * (`pd2`.`price` / 100))) WHEN `pd2`.`type` = 'S' THEN (`p`.`price` - `pd2`.`price`) ELSE `pd2`.`price` END) FROM `" . DB_PREFIX . "product_discount` `pd2` WHERE `pd2`.`product_id` = `p`.`product_id` AND `pd2`.`customer_group_id` = '" . $customer_group_id . "' AND `pd2`.`quantity` = '1' AND `pd2`.`special` = '0' AND ((`pd2`.`date_start` = '0000-00-00' OR `pd2`.`date_start` < NOW()) AND (`pd2`.`date_end` = '0000-00-00' OR `pd2`.`date_end` > NOW())) ORDER BY `pd2`.`priority` ASC, `pd2`.`price` ASC LIMIT 1) AS `discount`";
 		$special = "(SELECT (CASE WHEN `ps`.`type` = 'P' THEN (`p`.`price` - (`p`.`price` * (`ps`.`price` / 100))) WHEN `ps`.`type` = 'S' THEN (`p`.`price` - `ps`.`price`) ELSE `ps`.`price` END) FROM `" . DB_PREFIX . "product_discount` `ps` WHERE `ps`.`product_id` = `p`.`product_id` AND `ps`.`customer_group_id` = '" . $customer_group_id . "' AND `ps`.`quantity` = '1' AND `ps`.`special` = '1' AND ((`ps`.`date_start` = '0000-00-00' OR `ps`.`date_start` < NOW()) AND (`ps`.`date_end` = '0000-00-00' OR `ps`.`date_end` > NOW())) ORDER BY `ps`.`priority` ASC, `ps`.`price` ASC LIMIT 1) AS `special`";
 
-		$sql = "SELECT `p`.`product_id`, `p`.`master_id`, `p`.`model`, `p`.`sku`, `p`.`upc`, `p`.`ean`, `p`.`jan`, `p`.`quantity`, `p`.`image`, `p`.`manufacturer_id`, `p`.`price`, `p`.`tax_class_id`, `p`.`weight`, `p`.`weight_class_id`, `p`.`length`, `p`.`width`, `p`.`height`, `p`.`length_class_id`, `pd`.`name`, `pd`.`description`, `m`.`name` AS `manufacturer`, " . $discount . ", " . $special . " FROM `" . DB_PREFIX . "product` `p` JOIN `" . DB_PREFIX . "product_to_store` `p2s` ON (`p2s`.`product_id` = `p`.`product_id` AND `p2s`.`store_id` = '" . (int)$this->config->get('config_store_id') . "') JOIN `" . DB_PREFIX . "product_description` `pd` ON (`pd`.`product_id` = `p`.`product_id` AND `pd`.`language_id` = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN `" . DB_PREFIX . "manufacturer` `m` ON (`m`.`manufacturer_id` = `p`.`manufacturer_id`) WHERE `p`.`status` = '1' AND `p`.`date_available` <= NOW() AND `p`.`product_id` > '" . (int)$after . "'";
+		$sql = "SELECT `p`.`product_id`, `p`.`master_id`, `p`.`model`, `p`.`quantity`, `p`.`image`, `p`.`manufacturer_id`, `p`.`price`, `p`.`tax_class_id`, `p`.`weight`, `p`.`weight_class_id`, `p`.`length`, `p`.`width`, `p`.`height`, `p`.`length_class_id`, `pd`.`name`, `pd`.`description`, `m`.`name` AS `manufacturer`, " . $discount . ", " . $special . " FROM `" . DB_PREFIX . "product` `p` JOIN `" . DB_PREFIX . "product_to_store` `p2s` ON (`p2s`.`product_id` = `p`.`product_id` AND `p2s`.`store_id` = '" . (int)$this->config->get('config_store_id') . "') JOIN `" . DB_PREFIX . "product_description` `pd` ON (`pd`.`product_id` = `p`.`product_id` AND `pd`.`language_id` = '" . (int)$this->config->get('config_language_id') . "') LEFT JOIN `" . DB_PREFIX . "manufacturer` `m` ON (`m`.`manufacturer_id` = `p`.`manufacturer_id`) WHERE `p`.`status` = '1' AND `p`.`date_available` <= NOW() AND `p`.`product_id` > '" . (int)$after . "'";
 
 		if ($available) {
 			$sql .= " AND `p`.`quantity` > '0'";
@@ -139,6 +139,29 @@ class Yml extends \Opencart\System\Engine\Model {
 		}
 
 		return $images;
+	}
+
+	/**
+	 * Codes of products (Catalog > Products > Data): EAN, UPC, JAN, MPN and others.
+	 *
+	 * @param array<int, int> $product_ids
+	 *
+	 * @return array<int, array<string, array<int, string>>> values by code by product id
+	 */
+	public function getCodes(array $product_ids): array {
+		if (!$product_ids) {
+			return [];
+		}
+
+		$query = $this->db->query("SELECT `product_id`, `code`, `value` FROM `" . DB_PREFIX . "product_code` WHERE `product_id` IN (" . implode(',', array_map('intval', $product_ids)) . ") AND `value` != '' ORDER BY `product_code_id`");
+
+		$codes = [];
+
+		foreach ($query->rows as $row) {
+			$codes[(int)$row['product_id']][strtoupper((string)$row['code'])][] = trim(html_entity_decode((string)$row['value'], ENT_QUOTES, 'UTF-8'));
+		}
+
+		return $codes;
 	}
 
 	/**
