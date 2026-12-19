@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']        = 'YML for Yandex Market and Direct';
+$_['heading_title']        = 'OCN: YML for Yandex Market and Direct';
 
 // Text
 $_['text_extension']       = 'Extensions';

@@ -1,6 +1,6 @@
 <?php
 // Heading
-$_['heading_title']        = 'YML для Яндекс Маркета и Директа';
+$_['heading_title']        = 'OCN: YML для Яндекс Маркета и Директа';
 
 // Text
 $_['text_extension']       = 'Расширения';
