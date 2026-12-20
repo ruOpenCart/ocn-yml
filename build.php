@@ -31,7 +31,7 @@ if (!is_array($install) || ($install['code'] ?? '') !== 'ocn_yml' || !is_string(
 }
 
 // SemVer 2.0, включая предварительные выпуски: 1.0.0-beta.1, 1.0.0.
-if (!preg_match('/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/D', $install['version'])) {
+if (!preg_match('/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/D', $install['version'])) {
 	fwrite(STDERR, "Версия {$install['version']} не по SemVer.\n");
 	exit(1);
 }
