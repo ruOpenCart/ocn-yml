@@ -57,7 +57,16 @@ class Yml extends \Opencart\System\Engine\Controller {
 
 		$currency = $this->getCurrency();
 
-		$file = DIR_CACHE . 'ocn_yml/yml.' . (int)$this->config->get('config_store_id') . '.' . preg_replace('/[^a-z0-9-]/', '', (string)$this->config->get('config_language')) . '.' . $currency . '.xml';
+		// Startup replaces the configured group with the current shopper's group.
+		// This public feed must always use the store default, including on a cache miss.
+		$this->load->model('setting/setting');
+		$store = (int)$this->config->get('config_store_id');
+		$group = (int)$this->model_setting_setting->getValue('config_customer_group_id', $store);
+		if (!$group && $store) {
+			$group = (int)$this->model_setting_setting->getValue('config_customer_group_id');
+		}
+
+		$file = DIR_CACHE . 'ocn_yml/yml.' . (int)$this->config->get('config_store_id') . '.' . preg_replace('/[^a-z0-9-]/', '', (string)$this->config->get('config_language')) . '.' . $currency . '.group-' . $group . '.xml';
 
 		$minutes = (int)$this->config->get('feed_yml_cache');
 
@@ -80,7 +89,13 @@ class Yml extends \Opencart\System\Engine\Controller {
 					@set_time_limit(0);
 				}
 
-				$this->write($file . '.tmp', $currency);
+				$current = $this->config->get('config_customer_group_id');
+				try {
+					$this->config->set('config_customer_group_id', $group);
+					$this->write($file . '.tmp', $currency);
+				} finally {
+					$this->config->set('config_customer_group_id', $current);
+				}
 
 				@rename($file . '.tmp', $file);
 			}
