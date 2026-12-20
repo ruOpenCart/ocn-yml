@@ -48,3 +48,9 @@ $_['button_refresh']       = 'Build again';
 $_['error_permission']     = 'Warning: You do not have permission to modify the YML feed!';
 $_['error_utm']            = 'Tags are name=value pairs joined by "&", without spaces!';
 $_['error_cache']          = 'The time to keep is a whole number of minutes!';
+
+$_['text_ocn_menu'] = 'YML feed';
+$_['tab_general'] = 'Settings';
+$_['tab_version'] = 'Version';
+$_['error_store'] = 'Store not found.';
+$_['error_refresh_request'] = 'The request failed.';

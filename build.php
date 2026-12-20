@@ -43,6 +43,8 @@ if (!is_array($compatibility) || !preg_match('/^\d+(\.\d+)+$/D', (string)($compa
 	exit(1);
 }
 
+$kitFiles = verifyKit($packageRoot);
+
 $buildRoot = $scriptDir . DIRECTORY_SEPARATOR . 'build';
 $stagingDir = $buildRoot . DIRECTORY_SEPARATOR . 'staging';
 $distDir = $scriptDir . DIRECTORY_SEPARATOR . 'dist';
@@ -92,7 +94,7 @@ $requiredFiles = [
 	'system/config/yml.php'
 ];
 
-foreach ($requiredFiles as $required) {
+foreach (array_merge($requiredFiles, ['system/library/kit/kit.json'], $kitFiles) as $required) {
 	if (!in_array($required, $entries, true)) {
 		fwrite(STDERR, "В zip нет {$required}\n");
 		exit(1);
@@ -120,6 +122,34 @@ function assertSelfContained(string $stagingDir): void {
 			exit(1);
 		}
 	}
+}
+
+/**
+ * Встроенная копия ocn-kit не правится вручную: каждый файл из kit.json на месте и совпадает по SHA-256
+ * (переводы строк не учитываются). Обновление копии: php ocn/kit/embed.php ocn/yml/ocn_yml.ocmod.
+ *
+ * @return list<string>
+ */
+function verifyKit(string $packageRoot): array {
+	$lock = json_decode(str_replace("\r\n", "\n", (string)@file_get_contents($packageRoot . '/system/library/kit/kit.json')), true);
+
+	if (!is_array($lock) || ($lock['package'] ?? '') !== 'ocn_yml' || !is_array($lock['files'] ?? null) || !$lock['files']) {
+		fwrite(STDERR, "Нет встроенной копии ocn-kit: php ocn/kit/embed.php ocn/yml/ocn_yml.ocmod\n");
+		exit(1);
+	}
+
+	foreach ($lock['files'] as $relative => $hash) {
+		$content = @file_get_contents($packageRoot . '/' . $relative);
+
+		if ($content === false || !hash_equals((string)$hash, hash('sha256', str_replace("\r\n", "\n", $content)))) {
+			fwrite(STDERR, "Файл ocn-kit изменён или отсутствует: {$relative}. Правьте ocn-kit и встраивайте заново.\n");
+			exit(1);
+		}
+	}
+
+	fwrite(STDOUT, 'ocn-kit: ' . ($lock['version'] ?? '?') . ', файлов: ' . count($lock['files']) . PHP_EOL);
+
+	return array_keys($lock['files']);
 }
 
 function removeTree(string $dir): void {

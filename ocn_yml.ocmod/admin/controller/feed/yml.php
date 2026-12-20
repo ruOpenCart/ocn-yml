@@ -9,19 +9,29 @@ namespace Opencart\Admin\Controller\Extension\OcnYml\Feed;
  * @package Opencart\Admin\Controller\Extension\OcnYml\Feed
  */
 class Yml extends \Opencart\System\Engine\Controller {
+	private const ROUTE = 'extension/ocn_yml/feed/yml';
+	private const HISTORY_KIND = 'yml';
+	private const HISTORY_SOURCE = ['type' => 'setting', 'group' => 'feed_yml', 'stores' => true];
+
 	/**
 	 * Index
 	 *
 	 * @return void
 	 */
 	public function index(): void {
-		$this->load->language('extension/ocn_yml/feed/yml');
+		$this->load->language(self::ROUTE);
+		$this->load->language('extension/ocn_yml/kit/settings_history');
+
+		if ($this->user->hasPermission('modify', self::ROUTE)) {
+			$this->load->model('extension/ocn_yml/kit/setup');
+			$this->model_extension_ocn_yml_kit_setup->ensure();
+		}
 
 		$this->document->setTitle($this->language->get('heading_title'));
 
 		$token = 'user_token=' . $this->session->data['user_token'];
 
-		$store_id = (int)($this->request->get['store_id'] ?? 0);
+		$store_id = max(0, $this->storeId());
 
 		$data['breadcrumbs'] = [];
 
@@ -45,17 +55,12 @@ class Yml extends \Opencart\System\Engine\Controller {
 		$data['back'] = $this->url->link('marketplace/extension', $token . '&type=feed');
 
 		// Stores: one of them without its own settings takes those of the default store.
-		$this->load->model('setting/store');
 		$this->load->model('setting/setting');
 
 		$stores = [0 => ['name' => (string)$this->config->get('config_name'), 'url' => HTTP_CATALOG]];
 
 		foreach ($this->model_setting_store->getStores() as $store) {
 			$stores[(int)$store['store_id']] = ['name' => $store['name'], 'url' => $store['url']];
-		}
-
-		if (!isset($stores[$store_id])) {
-			$store_id = 0;
 		}
 
 		$data['stores'] = [];
@@ -113,6 +118,14 @@ class Yml extends \Opencart\System\Engine\Controller {
 			];
 		}
 
+		$this->load->model('extension/ocn_yml/kit/version');
+		$data['version_panel'] = $this->model_extension_ocn_yml_kit_version->panel(self::ROUTE);
+		$data['settings_history_url'] = $this->url->link(self::ROUTE . '.settingsHistory', $token);
+		$view = DIR_EXTENSION . 'ocn_yml/admin/view/';
+		$data['settings_history_revision'] = filemtime($view . 'javascript/kit/settings-history.js');
+		$data['editor_revision'] = filemtime($view . 'javascript/yml.js');
+		$this->document->addStyle('../extension/ocn_yml/admin/view/stylesheet/kit/settings-history.css?v=' . filemtime($view . 'stylesheet/kit/settings-history.css'));
+
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');
@@ -134,7 +147,11 @@ class Yml extends \Opencart\System\Engine\Controller {
 			$json['error']['warning'] = $this->language->get('error_permission');
 		}
 
-		$store_id = (int)($this->request->get['store_id'] ?? 0);
+		$store_id = $this->storeId();
+
+		if ($store_id < 0) {
+			$json['error']['warning'] = $this->language->get('error_store');
+		}
 
 		$post = $this->request->post;
 
@@ -168,7 +185,11 @@ class Yml extends \Opencart\System\Engine\Controller {
 
 			$this->load->model('setting/setting');
 
+			$this->load->model('extension/ocn_yml/kit/settings_history');
+			$history = $this->model_extension_ocn_yml_kit_settings_history;
+			$before = $history->read(self::HISTORY_KIND, $store_id, self::HISTORY_SOURCE);
 			$this->model_setting_setting->editSetting('feed_yml', $setting, $store_id);
+			$history->record(self::HISTORY_KIND, $store_id, $before, self::HISTORY_SOURCE);
 
 			$this->clearCache();
 
@@ -201,6 +222,29 @@ class Yml extends \Opencart\System\Engine\Controller {
 		$this->response->setOutput(json_encode($json));
 	}
 
+	private function storeId(): int {
+		$this->load->model('setting/store');
+		$id = filter_var($this->request->get['store_id'] ?? 0, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+
+		return $id !== false && (!$id || $this->model_setting_store->getStore($id)) ? $id : -1;
+	}
+
+	public function release(): void {
+		$this->load->model('extension/ocn_yml/kit/version');
+		$this->model_extension_ocn_yml_kit_version->endpoint(self::ROUTE);
+	}
+
+	public function settingsHistory(): void {
+		$this->load->model('extension/ocn_yml/kit/settings_history');
+		$this->model_extension_ocn_yml_kit_settings_history->handle(self::HISTORY_KIND, self::HISTORY_SOURCE + [
+			'write' => function (array $settings, int $id): void {
+				$this->load->model('setting/setting');
+				$this->model_setting_setting->editSetting('feed_yml', $settings, $id);
+				$this->clearCache();
+			}
+		]);
+	}
+
 	/**
 	 * Install: events and the settings by default; the feed is off until it is turned on.
 	 *
@@ -210,6 +254,9 @@ class Yml extends \Opencart\System\Engine\Controller {
 		if (!$this->user->hasPermission('modify', 'extension/feed')) {
 			return;
 		}
+
+		$this->load->model('extension/ocn_yml/kit/setup');
+		$this->model_extension_ocn_yml_kit_setup->install();
 
 		$config = $this->getPackageConfig();
 
@@ -222,7 +269,9 @@ class Yml extends \Opencart\System\Engine\Controller {
 
 		$this->load->model('setting/setting');
 
-		$this->model_setting_setting->editSetting('feed_yml', $config['ocn_yml_settings']);
+		if (!$this->model_setting_setting->getSetting('feed_yml', 0)) {
+			$this->model_setting_setting->editSetting('feed_yml', $config['ocn_yml_settings']);
+		}
 	}
 
 	/**
@@ -234,6 +283,9 @@ class Yml extends \Opencart\System\Engine\Controller {
 		if (!$this->user->hasPermission('modify', 'extension/feed')) {
 			return;
 		}
+
+		$this->load->model('extension/ocn_yml/kit/setup');
+		$this->model_extension_ocn_yml_kit_setup->uninstall();
 
 		$this->load->model('setting/event');
 
