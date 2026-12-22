@@ -1,4 +1,7 @@
 <?php
+require __DIR__ . '/risk.php';
+
+$_['text_update_risk'] = 'The package files and installer archive will be replaced. Local file edits and unsaved form changes will be lost. An incompatible version may disrupt the store.' . "\n\n" . $_['text_risk_ack'];
 $_['text_product'] = 'Version';
 $_['text_package'] = 'Package';
 $_['text_prerelease'] = 'Pre-release';

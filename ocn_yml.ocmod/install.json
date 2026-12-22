@@ -2,8 +2,8 @@
   "name": "OCN: YML для Яндекс Маркета и Директа",
   "description": "YML-фид товаров для Яндекс Маркета и товарных объявлений Директа: категории, цены со скидками, картинки, производитель, атрибуты, вес и габариты. По магазинам, в выбранной валюте, адрес /yml.xml.",
   "code": "ocn_yml",
-  "version": "1.0.1-beta.1",
-  "ocn_schema": {"format": 1, "from": ["1.0.0"], "tables": []},
+  "version": "1.0.1-beta.2",
+  "ocn_schema": {"format": 1, "from": ["1.0.0", "1.0.1-beta.1"], "tables": []},
   "compatibility": {
     "opencart_min": "4.1.0.4",
     "opencart_tested": [
@@ -14,6 +14,10 @@
   "author": "OCN",
   "link": "https://github.com/ruOpenCart/ocn-yml",
   "ocn": {
+    "notice": {
+      "ru-ru": "Выгрузка может передать внешней площадке неверные цены и остатки.",
+      "en-gb": "The feed can send incorrect prices and stock levels to a marketplace."
+    },
     "release": {
       "repository": "ruOpenCart/ocn-yml",
       "asset": "ocn_yml.ocmod.zip"

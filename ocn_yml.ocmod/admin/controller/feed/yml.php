@@ -126,6 +126,7 @@ class Yml extends \Opencart\System\Engine\Controller {
 		$data['editor_revision'] = filemtime($view . 'javascript/yml.js');
 		$this->document->addStyle('../extension/ocn_yml/admin/view/stylesheet/kit/settings-history.css?v=' . filemtime($view . 'stylesheet/kit/settings-history.css'));
 
+		$data['ocn_notice'] = (require DIR_EXTENSION . 'ocn_yml/system/library/kit/notice.php')((string)$this->config->get('config_language_admin'));
 		$data['header'] = $this->load->controller('common/header');
 		$data['column_left'] = $this->load->controller('common/column_left');
 		$data['footer'] = $this->load->controller('common/footer');

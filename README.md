@@ -1,5 +1,13 @@
 # OCN: YML для OpenCart 4.1
 
+> **Вы используете это ПО на свой страх и риск. Автор не несёт никакой ответственности**
+>
+> Выгрузка может передать внешней площадке неверные цены и остатки. Сначала проверьте действие на тестовом магазине. Применяйте изменения в действующем магазине, только если понимаете последствия. Перед опасной операцией сделайте независимую резервную копию файлов и базы данных.
+>
+> **You use this software at your own risk. The author accepts no liability whatsoever.**
+>
+> The feed can send incorrect prices and stock levels to a marketplace. Test the action on a test store first. Proceed on a live store only if you understand the consequences. Make an independent backup of the files and database before any destructive action.
+
 [Версия 1.0.0](CHANGELOG.md) · OpenCart 4.1.0.4 · PHP от 8.1 · `ocn_yml.ocmod.zip`
 
 YML-фид товаров для Яндекс Маркета и товарных объявлений Яндекс Директа, для OpenCart 4.1. Расширение типа «Фиды» (`Расширения → Расширения → Фиды`), код `yml`.

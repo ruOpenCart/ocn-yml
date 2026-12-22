@@ -81,13 +81,15 @@
       const button = event.target.closest('button[data-version]')
       if (!button || busy) return
       const prompt = button.dataset.downgrade ? text.confirmDowngrade : text.confirm
-      if (!confirm(prompt.replace('%s', button.dataset.version))) return
+      if (!text.risk || !prompt) return notify(text.failure, 'danger')
+      if (!window.confirm(prompt.replace('%s', button.dataset.version) + '\n\n' + text.risk)) return
       busy = true
       root.inert = true
       notify(text.installing)
       try {
         const body = new FormData()
         body.set('action', 'apply')
+        body.set('ocn_risk_ack', '1')
         body.set('version', button.dataset.version)
         body.set('downgrade', button.dataset.downgrade)
         const data = await request(body)
