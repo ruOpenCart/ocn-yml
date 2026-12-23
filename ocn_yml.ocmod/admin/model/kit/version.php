@@ -50,6 +50,13 @@ class Version extends \Opencart\System\Engine\Model {
 		// A private repository may exist before releases are enabled.
 		$data['repository'] = $data['release']['repository'] ?? ($package->code() ? 'ruOpenCart/' . str_replace('_', '-', $package->code()) : '');
 		$data['url'] = $this->url->link($route . '.release', 'user_token=' . $this->session->data['user_token']);
+		$data['documentation'] = 'https://opencart.name' . match ($package->code()) {
+			'ocn_backup' => '/projects/ocn/backup/',
+			'ocn_admin' => '/build/admin',
+			'ocn_exchange' => '/build/exchange',
+			default => '/projects/ai-simple/modules/' . str_replace('_', '-', substr($package->code(), 4))
+		};
+		$data['module_help'] = $package->code() === 'ocn_backup' ? $data['help_backup'] : sprintf($data['help_module'], $data['name']);
 		$data['revision'] = (int)@filemtime(DIR_EXTENSION . 'ocn_yml/admin/view/javascript/kit/version.js');
 
 		return $this->load->view('extension/ocn_yml/kit/version', $data);
@@ -125,7 +132,17 @@ class Version extends \Opencart\System\Engine\Model {
 		if (!$install) {
 			$this->session->data[$key] = $allowed;
 
-			return ['releases' => $rows, 'limited' => $catalog['limited'], 'current' => $current];
+			// The catalog is sorted by SemVer, newest first. Availability is separate from install permissions.
+			$latest = $rows[0]['version'] ?? '';
+			$status = match (true) {
+				$catalog['limited'], $current === '' => 'text_unavailable',
+				$latest === '' => 'text_no_releases',
+				SemVer::compare($latest, $current) > 0 => 'text_new',
+				default => 'text_latest'
+			};
+			$summary = sprintf($this->language->get('ocn_yml_version_' . $status), $latest);
+
+			return ['releases' => $rows, 'limited' => $catalog['limited'], 'current' => $current, 'summary' => $summary];
 		}
 
 		// Only a version offered by the previous check for the same installed version and digest.
