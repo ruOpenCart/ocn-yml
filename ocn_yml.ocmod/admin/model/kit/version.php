@@ -47,6 +47,8 @@ class Version extends \Opencart\System\Engine\Model {
 
 		$data['check'] = $package->check();
 		$data['release'] = $package->release();
+		// A private repository may exist before releases are enabled.
+		$data['repository'] = $data['release']['repository'] ?? ($package->code() ? 'ruOpenCart/' . str_replace('_', '-', $package->code()) : '');
 		$data['url'] = $this->url->link($route . '.release', 'user_token=' . $this->session->data['user_token']);
 		$data['revision'] = (int)@filemtime(DIR_EXTENSION . 'ocn_yml/admin/view/javascript/kit/version.js');
 

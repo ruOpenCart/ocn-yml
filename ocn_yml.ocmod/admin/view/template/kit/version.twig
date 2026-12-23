@@ -6,7 +6,12 @@
     <tbody>
       <tr>
         <th scope="row" class="w-50">{{ text_package }}</th>
-        <td>{{ name }}</td>
+        <td>
+          {{ name|e }}
+          {% if repository %}
+            <a class="ms-2 text-nowrap" href="https://github.com/{{ repository|e('html_attr') }}" target="_blank" rel="noopener noreferrer" aria-label="{{ text_github|format(name)|e('html_attr') }}"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
+          {% endif %}
+        </td>
       </tr>
       <tr>
         <th scope="row">{{ text_product }}</th>
@@ -20,8 +25,14 @@
       {% endif %}
       {% if kit_version %}
       <tr>
-        <th scope="row">{{ text_kit }}</th>
-        <td>{{ kit_version }}</td>
+        <th scope="row">
+          {{ text_kit }}
+          <button type="button" class="btn btn-link p-0 border-0" data-bs-toggle="tooltip" title="{{ help_kit|e('html_attr') }}" aria-label="{{ help_kit|e('html_attr') }}"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+        </th>
+        <td>
+          {{ kit_version|e }}
+          <a class="ms-2 text-nowrap" href="https://github.com/ruOpenCart/ocn-kit" target="_blank" rel="noopener noreferrer" aria-label="{{ text_github|format(text_kit)|e('html_attr') }}"><i class="fa-brands fa-github" aria-hidden="true"></i> GitHub</a>
+        </td>
       </tr>
       {% endif %}
     </tbody>
@@ -50,7 +61,7 @@
   </table>
   <h4>{{ text_updates }}</h4>
   {% if release %}
-    <p class="form-text">{{ text_source|format('<a href="https://github.com/' ~ release.repository|e ~ '/releases" target="_blank" rel="noopener">' ~ release.repository|e ~ '</a>')|raw }}</p>
+    <p class="form-text">{{ text_source|format('<a href="https://github.com/' ~ release.repository|e ~ '/releases" target="_blank" rel="noopener noreferrer">' ~ release.repository|e ~ '</a>')|raw }}</p>
     <div role="status" class="alert" data-ocn-version-message hidden></div>
     <button type="button" class="btn btn-outline-primary" data-ocn-version-check><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {{ button_check }}</button>
     <table class="table table-bordered align-middle mt-3" data-ocn-version-list hidden>
