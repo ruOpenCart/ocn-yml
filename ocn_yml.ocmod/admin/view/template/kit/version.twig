@@ -73,6 +73,15 @@
       </tbody>
     </table>
   </div>
+  <nav class="d-flex flex-wrap align-items-center gap-3 my-3" aria-label="{{ text_release_forum }}">
+    <strong>{{ text_release_forum }}</strong>
+    <a href="https://forum.opencart.name/resources/opencart-russian-edition.147/" target="_blank" rel="noopener noreferrer">
+      <i class="fa-solid fa-comments" aria-hidden="true"></i> OpenCart Russian Edition
+    </a>
+    <a href="https://forum.opencart.name/resources/ai-simple.146/" target="_blank" rel="noopener noreferrer">
+      <i class="fa-solid fa-comments" aria-hidden="true"></i> AI Simple
+    </a>
+  </nav>
   {% if release %}
     <p class="form-text">{{ text_source|format('<a href="https://github.com/' ~ release.repository|e ~ '/releases" target="_blank" rel="noopener noreferrer">' ~ release.repository|e ~ '</a>')|raw }}</p>
     <div role="status" class="alert" data-ocn-version-message hidden></div>

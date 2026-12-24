@@ -6,6 +6,7 @@ $_['text_product'] = 'Версия';
 $_['text_package'] = 'Пакет';
 $_['text_prerelease'] = 'Предварительный выпуск';
 $_['text_theme'] = 'Тема AI Simple';
+$_['text_release_forum'] = 'На форуме';
 $_['text_kit'] = 'OCN Kit';
 $_['column_name'] = 'Наименование';
 $_['column_docs'] = 'Документация';
