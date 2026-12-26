@@ -10,7 +10,7 @@
 >
 > The feed can send incorrect prices and stock levels to a marketplace. Test the action on a test store first. Proceed on a live store only if you understand the consequences. Make an independent backup of the files and database before any destructive action.
 
-[Версия 1.0.0](CHANGELOG.md) · OpenCart 4.1.0.4 · PHP от 8.1 · `ocn_yml.ocmod.zip`
+[Версия 1.0.1](CHANGELOG.md) · OpenCart 4.1.0.4 · PHP от 8.1 · `ocn_yml.ocmod.zip`
 
 YML-фид товаров для Яндекс Маркета и товарных объявлений Яндекс Директа, для OpenCart 4.1. Расширение типа «Фиды» (`Расширения → Расширения → Фиды`), код `yml`.
 
